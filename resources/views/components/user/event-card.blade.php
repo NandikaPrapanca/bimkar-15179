@@ -8,11 +8,15 @@ $formattedDate = $date
 ? \Carbon\Carbon::parse($date)->locale('id')->translatedFormat('d F Y, H:i')
 : 'Tanggal tidak tersedia';
 
-// Safe image URL: use external URL if provided, otherwise use asset (storage path)
+// Safe image URL: use external URL if provided, otherwise resolve seeded or uploaded path
 $imageUrl = $image
 ? (filter_var($image, FILTER_VALIDATE_URL)
 ? $image
-: asset('images/events/' . $image))
+: (str_starts_with($image, 'images/')
+? asset($image)
+: (str_starts_with($image, 'events/')
+? asset('images/' . $image)
+: asset('images/events/' . $image))))
 : asset('images/konser.jpeg');
 
 @endphp

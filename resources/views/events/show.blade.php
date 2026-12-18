@@ -8,6 +8,15 @@
     'tipe' => $tiket->tipe,
     ],
     ]);
+    $eventImageUrl = $event->gambar
+        ? (filter_var($event->gambar, FILTER_VALIDATE_URL)
+            ? $event->gambar
+            : (str_starts_with($event->gambar, 'images/')
+                ? asset($event->gambar)
+                : (str_starts_with($event->gambar, 'events/')
+                    ? asset('images/' . $event->gambar)
+                    : asset('images/events/' . $event->gambar))))
+        : 'https://img.daisyui.com/images/stock/photo-1606107557195-0e29a4b5b4aa.webp';
     @endphp
 
     <section class="max-w-7xl mx-auto py-12 px-6">
@@ -26,10 +35,7 @@
             <div class="lg:col-span-2">
                 <div class="card bg-base-100 shadow">
                     <figure>
-                        <img src="{{ $event->gambar
-                            ? asset('images/events/' . $event->gambar)
-                            : 'https://img.daisyui.com/images/stock/photo-1606107557195-0e29a4b5b4aa.webp'
-                        }}" alt="{{ $event->judul }}" class="w-full h-96 object-cover" />
+                        <img src="{{ $eventImageUrl }}" alt="{{ $event->judul }}" class="w-full h-96 object-cover" />
                     </figure>
                     <div class="card-body">
                         <div class="flex justify-between items-start gap-4">

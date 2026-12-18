@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Kategori;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
 
 class EventController extends Controller
 {
@@ -43,12 +45,12 @@ class EventController extends Controller
 
         // Handle file upload
         if ($request->hasFile('gambar')) {
-            $imageName = time() . '.' . $request->gambar->extension();
+            $imageName = time() . '_' . uniqid() . '.' . $request->gambar->extension();
             $request->gambar->move(public_path('images/events'), $imageName);
             $validatedData['gambar'] = $imageName;
         }
 
-        $validatedData['user_id'] = auth()->user()->id ?? null;
+        $validatedData['user_id'] = Auth::id();
 
         Event::create($validatedData);
 
@@ -82,23 +84,28 @@ class EventController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $event = Event::findOrFail($id);
+
+        $validatedData = $request->validate([
+            'judul' => 'required|string|max:255',
+            'deskripsi' => 'required|string',
+            'tanggal_waktu' => 'required|date',
+            'lokasi' => 'required|string|max:255',
+            'kategori_id' => 'required|exists:kategoris,id',
+            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+        ]);
+
         try {
-            $event = Event::findOrFail($id);
-
-            $validatedData = $request->validate([
-                'judul' => 'required|string|max:255',
-                'deskripsi' => 'required|string',
-                'tanggal_waktu' => 'required|date',
-                'lokasi' => 'required|string|max:255',
-                'kategori_id' => 'required|exists:kategoris,id',
-                'gambar' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
-            ]);
-
             // Handle file upload
             if ($request->hasFile('gambar')) {
-                $imageName = time() . '.' . $request->gambar->extension();
+                $oldGambar = $event->gambar;
+                $imageName = time() . '_' . uniqid() . '.' . $request->gambar->extension();
                 $request->gambar->move(public_path('images/events'), $imageName);
                 $validatedData['gambar'] = $imageName;
+
+                if ($oldGambar && $oldGambar !== $imageName) {
+                    $this->deleteEventImage($oldGambar);
+                }
             }
 
             $event->update($validatedData);
@@ -115,8 +122,26 @@ class EventController extends Controller
     public function destroy(string $id)
     {
         $event = Event::findOrFail($id);
+        $this->deleteEventImage($event->gambar);
         $event->delete();
 
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil dihapus.');
+    }
+
+    private function deleteEventImage(?string $gambar): void
+    {
+        if (!$gambar || filter_var($gambar, FILTER_VALIDATE_URL)) {
+            return;
+        }
+
+        $filename = basename($gambar);
+        if ($filename !== $gambar) {
+            return;
+        }
+
+        $path = public_path('images/events/' . $filename);
+        if (is_file($path)) {
+            @unlink($path);
+        }
     }
 }

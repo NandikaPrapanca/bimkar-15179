@@ -210,6 +210,17 @@ class AdminModulesTest extends TestCase
         $this->assertEquals('Festival Cahaya Updated', $event->judul);
         $this->assertEquals($originalImage, $event->gambar);
 
+        // Validation: invalid update input returns field validation errors
+        $this->actingAs($admin)
+            ->put(route('admin.events.update', $event->id), [
+                'judul' => '',
+                'deskripsi' => 'Deskripsi Baru',
+                'tanggal_waktu' => now()->addDays(12)->format('Y-m-d\TH:i'),
+                'lokasi' => 'Yogyakarta',
+                'kategori_id' => $kategori->id,
+            ])
+            ->assertSessionHasErrors('judul');
+
         // Update with replacing image
         $newImage = UploadedFile::fake()->image('poster-new.png', 600, 400);
         $this->actingAs($admin)
@@ -225,16 +236,35 @@ class AdminModulesTest extends TestCase
             ->assertSessionHas('success', 'Event berhasil diperbarui.');
 
         $event->refresh();
-        $this->createdImages[] = $event->gambar;
-        $this->assertFileExists(public_path('images/events/' . $event->gambar));
+        $replacedImage = $event->gambar;
+        $this->createdImages[] = $replacedImage;
+        $this->assertFileExists(public_path('images/events/' . $replacedImage));
+        $this->assertFileDoesNotExist(public_path('images/events/' . $originalImage));
 
-        // Destroy
+        // Destroy deletes uploaded image file
         $this->actingAs($admin)
             ->delete(route('admin.events.destroy', $event->id))
             ->assertRedirect(route('admin.events.index'))
             ->assertSessionHas('success', 'Event berhasil dihapus.');
 
         $this->assertDatabaseMissing('events', ['id' => $event->id]);
+        $this->assertFileDoesNotExist(public_path('images/events/' . $replacedImage));
+
+        // Destroy event with seeded/missing image path does not crash
+        $seededEvent = Event::create([
+            'user_id' => $admin->id,
+            'kategori_id' => $kategori->id,
+            'judul' => 'Event Seeded',
+            'deskripsi' => 'Deskripsi',
+            'tanggal_waktu' => now()->addDays(5),
+            'lokasi' => 'Jakarta',
+            'gambar' => 'events/konser_rock.jpg',
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.events.destroy', $seededEvent->id))
+            ->assertRedirect(route('admin.events.index'));
+        $this->assertDatabaseMissing('events', ['id' => $seededEvent->id]);
     }
 
     public function test_module_10_tickets_crud_and_validation(): void
@@ -261,6 +291,17 @@ class AdminModulesTest extends TestCase
             ])
             ->assertSessionHasErrors(['event_id', 'harga', 'stok']);
 
+        // Validation: invalid tipe fails cleanly
+        $this->actingAs($admin)
+            ->post(route('admin.tickets.store'), [
+                'event_id' => $event->id,
+                'tipe' => 'vip',
+                'harga' => 75000,
+                'stok' => 10,
+            ])
+            ->assertStatus(302)
+            ->assertSessionHasErrors('tipe');
+
         // Store valid ticket
         $this->actingAs($admin)
             ->post(route('admin.tickets.store'), [
@@ -273,6 +314,16 @@ class AdminModulesTest extends TestCase
             ->assertSessionHas('success', 'Ticket berhasil ditambahkan.');
 
         $ticket = Tiket::where('event_id', $event->id)->firstOrFail();
+
+        // Validation: invalid tipe on update
+        $this->actingAs($admin)
+            ->put(route('admin.tickets.update', $ticket->id), [
+                'tipe' => 'vvip',
+                'harga' => 150000,
+                'stok' => 25,
+            ])
+            ->assertStatus(302)
+            ->assertSessionHasErrors('tipe');
 
         // Update ticket
         $this->actingAs($admin)

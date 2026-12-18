@@ -7,11 +7,24 @@
             </div>
         </div>
 
+        @php
+        $gambar = $order->event?->gambar;
+        $orderImageUrl = $gambar
+            ? (filter_var($gambar, FILTER_VALIDATE_URL)
+                ? $gambar
+                : (str_starts_with($gambar, 'images/')
+                    ? asset($gambar)
+                    : (str_starts_with($gambar, 'events/')
+                        ? asset('images/' . $gambar)
+                        : asset('images/events/' . $gambar))))
+            : 'https://img.daisyui.com/images/stock/photo-1606107557195-0e29a4b5b4aa.webp';
+        @endphp
+
         <div class="card bg-base-100 shadow-md">
             <div class="lg:flex ">
                 <div class="lg:w-1/3 p-4">
                     <img
-                        src="{{ $order->event?->gambar ? asset($order->event->gambar) : 'https://img.daisyui.com/images/stock/photo-1606107557195-0e29a4b5b4aa.webp' }}"
+                        src="{{ $orderImageUrl }}"
                         alt="{{ $order->event?->judul ?? 'Event' }}" class="w-full object-cover mb-2" />
                     <h2 class="font-semibold text-lg">{{ $order->event?->judul ?? 'Event' }}</h2>
                     <p class="text-sm text-gray-500 mt-1">{{ $order->event?->lokasi ?? '' }}</p>

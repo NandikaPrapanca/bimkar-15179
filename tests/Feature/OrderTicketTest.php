@@ -190,4 +190,43 @@ class OrderTicketTest extends TestCase
         $this->assertEquals($detailOrdersBefore, DetailOrder::count());
         $this->assertGreaterThanOrEqual(0, $tiketReguler->fresh()->stok);
     }
+
+    public function test_order_fails_with_422_when_ticket_belongs_to_different_event(): void
+    {
+        $buyer = User::factory()->create();
+        [$eventA] = $this->createEventWithTickets(10, 5);
+
+        $otherEvent = Event::create([
+            'user_id' => $eventA->user_id,
+            'kategori_id' => $eventA->kategori_id,
+            'judul' => 'Event Lain',
+            'deskripsi' => 'Deskripsi event lain.',
+            'tanggal_waktu' => now()->addDays(20),
+            'lokasi' => 'Bandung',
+            'gambar' => 'lain.jpg',
+        ]);
+
+        $otherTicket = Tiket::create([
+            'event_id' => $otherEvent->id,
+            'tipe' => 'reguler',
+            'harga' => 100000,
+            'stok' => 10,
+        ]);
+
+        $response = $this->actingAs($buyer)->postJson(route('orders.store'), [
+            'event_id' => $eventA->id,
+            'items' => [
+                ['tiket_id' => $otherTicket->id, 'jumlah' => 2],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'ok' => false,
+            ]);
+
+        $this->assertEquals(0, Order::count());
+        $this->assertEquals(0, DetailOrder::count());
+        $this->assertEquals(10, $otherTicket->fresh()->stok);
+    }
 }

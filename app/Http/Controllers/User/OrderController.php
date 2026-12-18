@@ -15,8 +15,7 @@ class OrderController extends Controller
 {
     public function index()
     {
-        $user = Auth::user() ?? \App\Models\User::first();
-        $orders = Order::where('user_id', $user->id)->with('event')->orderBy('created_at', 'desc')->get();
+        $orders = Order::where('user_id', Auth::id())->with('event')->orderBy('created_at', 'desc')->get();
 
         return view('orders.index', compact('orders'));
     }
@@ -24,6 +23,10 @@ class OrderController extends Controller
     // show a specific order
     public function show(Order $order)
     {
+        if ($order->user_id !== Auth::id()) {
+            abort(403);
+        }
+
         $order->load('detailOrders.tiket', 'event');
         return view('orders.show', compact('order'));
     }
@@ -48,6 +51,9 @@ class OrderController extends Controller
                 // validate stock and calculate total
                 foreach ($data['items'] as $it) {
                     $t = Tiket::lockForUpdate()->findOrFail($it['tiket_id']);
+                    if ((int) $t->event_id !== (int) $data['event_id']) {
+                        throw new \Exception("Tiket tidak valid untuk event ini.");
+                    }
                     if ($t->stok < $it['jumlah']) {
                         throw new \Exception("Stok tidak cukup untuk tipe: {$t->tipe}");
                     }

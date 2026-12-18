@@ -130,7 +130,7 @@ class RoleAccessTest extends TestCase
         $this->get('/admin')->assertRedirect('/login');
     }
 
-    public function test_user_a_can_currently_view_user_b_order_due_to_missing_ownership_check(): void
+    public function test_user_a_cannot_view_user_b_order(): void
     {
         [$event] = $this->createSampleEvent();
         $userA = User::factory()->create(['role' => 'user']);
@@ -143,9 +143,8 @@ class RoleAccessTest extends TestCase
             'total_harga' => 250000,
         ]);
 
-        // Current OrderController@show does not enforce ownership ($order->user_id === Auth::id())
         $this->actingAs($userA)
             ->get(route('orders.show', $orderB))
-            ->assertStatus(200);
+            ->assertStatus(403);
     }
 }
