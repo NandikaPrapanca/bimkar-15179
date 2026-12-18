@@ -29,7 +29,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="5" class="text-center">Tidak ada history pembelian tersedia.</td>
+                        <td colspan="6" class="text-center">Tidak ada history pembelian tersedia.</td>
                     </tr>
                     @endforelse
                 </tbody>

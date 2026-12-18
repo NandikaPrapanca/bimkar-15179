@@ -1,4 +1,17 @@
 <x-layouts.app>
+    @if (session('success'))
+    <div class="toast toast-bottom toast-center z-50">
+        <div class="alert alert-success">
+            <span>{{ session('success') }}</span>
+        </div>
+    </div>
+    <script>
+        setTimeout(() => {
+            document.querySelectorAll('.toast').forEach(el => el.remove())
+        }, 3000)
+    </script>
+    @endif
+
     <section class="max-w-6xl mx-auto py-12 px-6">
         <div class="flex items-center justify-between mb-6">
             <h1 class="text-2xl font-bold">Riwayat Pembelian</h1>
